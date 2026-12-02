@@ -8,8 +8,8 @@ ruby "4.0.10"
 gem "rspec", "~> 3.13"
 
 # Linting
-gem "rubocop", "~> 1.92"
-gem "rubocop-rspec", "~> 3.10"
+gem "rubocop", "~> 1.93"
+gem "rubocop-rspec", "~> 3.11"
 
 # Rails components (individual gems, not full Rails)
 gem "activerecord", "~> 8.1"
