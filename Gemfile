@@ -20,7 +20,7 @@ gem "railties", "~> 8.0"
 gem "rack", "~> 3.2"
 
 # Database
-gem "sqlite3", "~> 2.10"
+gem "sqlite3", "~> 2.12"
 
 # Authentication
 gem "bcrypt", "~> 3.1"
