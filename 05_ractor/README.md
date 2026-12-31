@@ -172,12 +172,19 @@ Ruby 3.xのPull型は`Ractor.yield`と`Ractor#take`でした。Ruby 4.0ではこ
 | 移動（`move: true`） | 所有権を移転し、元はアクセス不可になります | 大きなオブジェクトの効率的な受け渡しに使います
 | 共有（shareableオブジェクト） | 参照を共有します | immutableデータの効率的な共有に使います
 
-## プロダクション利用の現状（2025年時点）
+## プロダクション利用の現状
 
 ### ステータス
 
-RactorはRuby 3.0で導入されて以降、experimental（実験的）の位置付けが続いています。Ruby
-3.3/3.4時点でも`Warning[:experimental]`が発生します。
+RactorはRuby 4.1でもexperimental（実験的）です。APIは今後のバージョンで変わる可能性があります。`Ractor.new`が出していた`Ractor API is experimental`の警告は、Ruby 4.1でなくなりました。
+
+### Ruby 4.1での変更
+
+- GCがRactorごとに動きます。1つのRactorのGCがほかのRactorを止めないため、オブジェクトを多く作る処理も並列度に応じて速くなります
+- `Ractor#value`で値を受け取れるのは1回だけです。2回目は`Ractor::Error`になります
+- クラスを変更できるのは、そのクラスを作ったRactorだけです。ほかのRactorから変更すると`Ractor::IsolationError`になります
+- `Ractor#monitor`が送る値は、`:exited`から`[ractor, :exited]`に変わりました
+- 長く動かすRactorでGCが多いときは、環境変数`RUBY_GC_RACTOR_HEAP_INIT_BYTES`でヒープの初期サイズを上げられます。既定は256KBです
 
 ### プロダクション利用の課題
 

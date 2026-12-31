@@ -1,8 +1,8 @@
-require:
+plugins:
   - rubocop-rspec
 
 AllCops:
-  TargetRubyVersion: 4.0
+  TargetRubyVersion: 4.1
   NewCops: enable
   SuggestExtensions: false
   Exclude:
@@ -126,7 +126,7 @@ Style/OneClassPerFile:
     - '30_query_plan/query_plan.rb'
 
 # 教材コードでは puts を許容
-Rails/Output:
+RSpec/Output:
   Enabled: false
 
 Naming/FileName:
