@@ -63,7 +63,7 @@ Ractorは各インスタンスが独自のGVLを持つため、複数のRactor�
 
 ```
 
-注意: Ractorは**同一プロセス内で動作**します。OSプロセスのような独立した仮想メモリ空間を持つわけではなく、Rubyヒープ自体は共有されています。Ractor間で分離されているのは「どのオブジェクトに到達できるか（オブジェクトの可視性）」であり、shareableオブジェクト（深くfrozenな値、Class、Module、Ractorオブジェクト自体、`Ractor.make_shareable`で変換した値など）は複数Ractorから直接参照できます。それ以外のオブジェクトはcopy/moveでメッセージとしてやり取りします。
+注意: Ractorは**同一プロセス内で動作**します。OSプロセスのような独立した仮想メモリ空間を持つわけではなく、プロセスのメモリは共有されています。Ractor間で分離されているのは「どのオブジェクトに到達できるか（オブジェクトの可視性）」であり、shareableオブジェクト（深くfrozenな値、Class、Module、Ractorオブジェクト自体、`Ractor.make_shareable`で変換した値など）は複数Ractorから直接参照できます。それ以外のオブジェクトはcopy/moveでメッセージとしてやり取りします。
 
 ## Ractorが有効なケース
 
@@ -172,19 +172,27 @@ Ruby 3.xのPull型は`Ractor.yield`と`Ractor#take`でした。Ruby 4.0ではこ
 | 移動（`move: true`） | 所有権を移転し、元はアクセス不可になります | 大きなオブジェクトの効率的な受け渡しに使います
 | 共有（shareableオブジェクト） | 参照を共有します | immutableデータの効率的な共有に使います
 
-## プロダクション利用の現状（2025年時点）
+## プロダクション利用の現状
 
 ### ステータス
 
-RactorはRuby 3.0で導入されて以降、experimental（実験的）の位置付けが続いています。Ruby
-3.3/3.4時点でも`Warning[:experimental]`が発生します。
+RactorはRuby 4.1でもexperimental（実験的）です。APIは今後のバージョンで変わる可能性があります。`Ractor.new`が出していた`Ractor API is experimental`の警告は、Ruby 4.1でなくなりました。
+
+### Ruby 4.1での変更
+
+- GCがRactorごとに動きます。通常のGCはほかのRactorを止めないため、オブジェクトを多く作る処理も並列度に応じて速くなります。引数なしの`GC.start`、shareableなオブジェクトの増加、終了したRactorのヒープの回収では、すべてのRactorが止まります
+- shareableな値のクラス変数は、メイン以外のRactorからも読めます。書き込みと、shareableでない値の読み取りは、そのクラスを作ったRactorのほかでは`Ractor::IsolationError`になります
+- `Ractor#value`で値を受け取れるのは1回だけです。2回目は`Ractor::Error`になります
+- クラスを変更できるのは、そのクラスを作ったRactorだけです。ほかのRactorから変更すると`Ractor::IsolationError`になります
+- `Ractor#monitor`が送る値は、`:exited`から`[ractor, :exited]`に変わりました
+- メイン以外のRactorを長く動かしてGCが多いときは、環境変数`RUBY_GC_RACTOR_HEAP_INIT_BYTES`でヒープの初期サイズを上げられます。既定は256KBです。メインRactorのヒープは`RUBY_GC_HEAP_INIT_BYTES`で決まります
 
 ### プロダクション利用の課題
 
 1. gem互換性の不足
 
    - 多くのgemがRactorに対応していません
-   - グローバル変数やクラス変数を使用するgemはRactor内で動作しません
+   - グローバル変数を使用するgemや、メインRactorで作ったクラスのクラス変数を書き換えるgemはRactor内で動作しません
    - ActiveRecord等のRailsコンポーネントはRactor非対応です
 
 2. APIの安定性

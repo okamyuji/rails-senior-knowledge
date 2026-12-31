@@ -189,9 +189,8 @@ module TracePointObjectSpace
   #
   # 注意: 即値（Integer, Symbol, true, false, nil）は列挙できない。
   #
-  # 既知の制限: Ruby の Ractor を使用した後、ObjectSpace.each_object に
-  # ユーザー定義クラスを渡すと 0 件が返されるバグがある（Ruby 3.4 時点）。
-  # この場合はフォールバックとして手動で参照追跡する。
+  # Ractor を使うプログラムでは、呼び出した Ractor 自身のオブジェクトと、
+  # ほかの Ractor の shareable なオブジェクトだけを列挙する。
   def demonstrate_each_object
     # テスト用のクラスでインスタンスを作成
     # GC による回収を防ぐため、参照を保持する
@@ -200,16 +199,9 @@ module TracePointObjectSpace
     # ObjectSpace.each_object で指定クラスのインスタンス数をカウント
     count = ObjectSpace.each_object(ObjectSpaceSample).count
 
-    # Ractor のバグにより each_object が機能しない場合のフォールバック
-    # （参照を直接保持しているため、インスタンスが存在することは保証される）
-    if count.zero? && instances.size.positive?
-      count = instances.size
-      collected = instances.map(&:label)
-    else
-      # インスタンスを収集して内容を確認
-      collected = []
-      ObjectSpace.each_object(ObjectSpaceSample) { |obj| collected << obj.label }
-    end
+    # インスタンスを収集して内容を確認
+    collected = []
+    ObjectSpace.each_object(ObjectSpaceSample) { |obj| collected << obj.label }
 
     {
       # 作成したインスタンス数以上が存在する（他のテストで作られたものも含む可能性）
@@ -361,11 +353,6 @@ module TracePointObjectSpace
 
     # 差分分析
     diff_specific = after_specific - before_specific
-
-    # Ractor のバグにより ObjectSpace.each_object がユーザー定義クラスで
-    # 機能しない場合のフォールバック（Ruby 3.4 時点）
-    # 参照を保持しているため、leaked_objects が生存していることは保証される
-    diff_specific = leaked_objects.size if diff_specific.zero? && leaked_objects.size.positive?
 
     {
       # ObjectSpaceSample のインスタンス数が増加していること
