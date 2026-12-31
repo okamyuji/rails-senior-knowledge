@@ -180,19 +180,19 @@ RactorはRuby 4.1でもexperimental（実験的）です。APIは今後のバー
 
 ### Ruby 4.1での変更
 
-- GCがRactorごとに動きます。通常のGCはほかのRactorを止めないため、オブジェクトを多く作る処理も並列度に応じて速くなります。引数なしの`GC.start`や、終了したRactorのヒープの回収では、すべてのRactorが止まります
-- shareableな値のクラス変数は、メイン以外のRactorからも読めます。書き込みと、shareableでない値の読み取りは`Ractor::IsolationError`になります
+- GCがRactorごとに動きます。通常のGCはほかのRactorを止めないため、オブジェクトを多く作る処理も並列度に応じて速くなります。引数なしの`GC.start`、shareableなオブジェクトの増加、終了したRactorのヒープの回収では、すべてのRactorが止まります
+- shareableな値のクラス変数は、メイン以外のRactorからも読めます。書き込みと、shareableでない値の読み取りは、そのクラスを作ったRactorのほかでは`Ractor::IsolationError`になります
 - `Ractor#value`で値を受け取れるのは1回だけです。2回目は`Ractor::Error`になります
 - クラスを変更できるのは、そのクラスを作ったRactorだけです。ほかのRactorから変更すると`Ractor::IsolationError`になります
 - `Ractor#monitor`が送る値は、`:exited`から`[ractor, :exited]`に変わりました
-- 長く動かすRactorでGCが多いときは、環境変数`RUBY_GC_RACTOR_HEAP_INIT_BYTES`でヒープの初期サイズを上げられます。既定は256KBです
+- メイン以外のRactorを長く動かしてGCが多いときは、環境変数`RUBY_GC_RACTOR_HEAP_INIT_BYTES`でヒープの初期サイズを上げられます。既定は256KBです。メインRactorのヒープは`RUBY_GC_HEAP_INIT_BYTES`で決まります
 
 ### プロダクション利用の課題
 
 1. gem互換性の不足
 
    - 多くのgemがRactorに対応していません
-   - グローバル変数を使用するgemや、クラス変数を書き換えるgemはRactor内で動作しません
+   - グローバル変数を使用するgemや、メインRactorで作ったクラスのクラス変数を書き換えるgemはRactor内で動作しません
    - ActiveRecord等のRailsコンポーネントはRactor非対応です
 
 2. APIの安定性

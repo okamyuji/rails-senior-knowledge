@@ -320,7 +320,7 @@ module RactorParallel
   #
   # 制限の例:
   #   - Ractor内からの非shareableなグローバル変数への書き込みはエラー
-  #   - Ractor内からのクラス変数への書き込みと、非shareableな値の読み取りはエラー
+  #   - ほかのRactorが作ったクラスのクラス変数への書き込みと、非shareableな値の読み取りはエラー
   #   - Ractor内からの他Ractorが所有するオブジェクトへのアクセスは不可
   #
   # これらの制限はRactorの安全性を保証するために不可欠であり、
