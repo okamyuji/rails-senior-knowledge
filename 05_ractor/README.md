@@ -63,7 +63,7 @@ Ractorは各インスタンスが独自のGVLを持つため、複数のRactor�
 
 ```
 
-注意: Ractorは**同一プロセス内で動作**します。OSプロセスのような独立した仮想メモリ空間を持つわけではなく、Rubyヒープ自体は共有されています。Ractor間で分離されているのは「どのオブジェクトに到達できるか（オブジェクトの可視性）」であり、shareableオブジェクト（深くfrozenな値、Class、Module、Ractorオブジェクト自体、`Ractor.make_shareable`で変換した値など）は複数Ractorから直接参照できます。それ以外のオブジェクトはcopy/moveでメッセージとしてやり取りします。
+注意: Ractorは**同一プロセス内で動作**します。OSプロセスのような独立した仮想メモリ空間を持つわけではなく、プロセスのメモリは共有されています。Ractor間で分離されているのは「どのオブジェクトに到達できるか（オブジェクトの可視性）」であり、shareableオブジェクト（深くfrozenな値、Class、Module、Ractorオブジェクト自体、`Ractor.make_shareable`で変換した値など）は複数Ractorから直接参照できます。それ以外のオブジェクトはcopy/moveでメッセージとしてやり取りします。
 
 ## Ractorが有効なケース
 
@@ -180,7 +180,8 @@ RactorはRuby 4.1でもexperimental（実験的）です。APIは今後のバー
 
 ### Ruby 4.1での変更
 
-- GCがRactorごとに動きます。1つのRactorのGCがほかのRactorを止めないため、オブジェクトを多く作る処理も並列度に応じて速くなります
+- GCがRactorごとに動きます。通常のGCはほかのRactorを止めないため、オブジェクトを多く作る処理も並列度に応じて速くなります。引数なしの`GC.start`や、終了したRactorのヒープの回収では、すべてのRactorが止まります
+- shareableな値のクラス変数は、メイン以外のRactorからも読めます。書き込みと、shareableでない値の読み取りは`Ractor::IsolationError`になります
 - `Ractor#value`で値を受け取れるのは1回だけです。2回目は`Ractor::Error`になります
 - クラスを変更できるのは、そのクラスを作ったRactorだけです。ほかのRactorから変更すると`Ractor::IsolationError`になります
 - `Ractor#monitor`が送る値は、`:exited`から`[ractor, :exited]`に変わりました
@@ -191,7 +192,7 @@ RactorはRuby 4.1でもexperimental（実験的）です。APIは今後のバー
 1. gem互換性の不足
 
    - 多くのgemがRactorに対応していません
-   - グローバル変数やクラス変数を使用するgemはRactor内で動作しません
+   - グローバル変数を使用するgemや、クラス変数を書き換えるgemはRactor内で動作しません
    - ActiveRecord等のRailsコンポーネントはRactor非対応です
 
 2. APIの安定性
